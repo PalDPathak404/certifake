@@ -1,0 +1,6 @@
+{
+  "name": "CertiCraft",
+  "description": "CertiCraft is an elegant, minimalist certificate generator that auto-detects fields and automates batch creation with pixel-perfect precision.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
