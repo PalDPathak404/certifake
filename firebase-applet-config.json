@@ -1,11 +1,9 @@
 {
-  "projectId": "plexiform-chariot-tvr20",
-  "appId": "1:566273558577:web:1fd120e5fe7bf8a4c46d10",
-  "apiKey": "AIzaSyCH9VbdMZk7L99V83I-JDC0RAUdfpIIyus",
-  "authDomain": "plexiform-chariot-tvr20.firebaseapp.com",
-  "storageBucket": "plexiform-chariot-tvr20.firebasestorage.app",
-  "messagingSenderId": "566273558577",
-  "measurementId": "",
-  "oAuthClientId": "566273558577-tnutt6dakga5df3h6n72djp9qptudskf.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "certicrafter",
+  "appId": "1:972981243518:web:7b6e3bdc5dfa30e54f922f",
+  "apiKey": "AIzaSyA6HVjxGmLqWi-cwYBJVgiWwiVs8StpIJM",
+  "authDomain": "certicrafter.firebaseapp.com",
+  "storageBucket": "certicrafter.firebasestorage.app",
+  "messagingSenderId": "972981243518",
+  "measurementId": "G-SCL5M0W1BB"
 }
