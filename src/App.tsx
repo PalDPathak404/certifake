@@ -682,19 +682,22 @@ export default function App() {
 
   // Google Drive Authentication and Batch Upload Handlers
   const handleDriveLogin = async () => {
-    setIsDriveLoading(true);
     try {
+      // Trigger googleSignIn IMMEDIATELY inside the click event callback stack 
+      // to guarantee browsers (like Chrome, Safari, etc.) never block the popup.
       const res = await googleSignIn();
       if (res) {
         setDriveUser(res.user);
         setDriveToken(res.accessToken);
         showToast("Connected to Google Drive successfully!", "success");
       }
-    } catch (err) {
-      console.error(err);
-      showToast("Connection to Google Drive failed.", "error");
-    } finally {
-      setIsDriveLoading(false);
+    } catch (err: any) {
+      console.error("Sign-in failed:", err);
+      if (err.code === 'auth/popup-blocked') {
+        showToast("Sign-in popup blocked! Please allow popups for this site in your browser's address bar.", "error");
+      } else {
+        showToast("Connection to Google Drive failed.", "error");
+      }
     }
   };
 
