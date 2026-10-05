@@ -753,7 +753,17 @@ export default function App() {
       setIsDriveUploadModalOpen(false);
     } catch (err: any) {
       console.error('Google Drive batch upload error:', err);
-      showToast(`Upload failed: ${err.message || 'Please try again.'}`, "error");
+      
+      const errStr = String(err.message || "").toLowerCase();
+      if (errStr.includes("401") || errStr.includes("unauthenticated") || errStr.includes("invalid credentials")) {
+        // Token has expired. Automatically log out to clean up states
+        setDriveUser(null);
+        setDriveToken(null);
+        setIsDriveUploadModalOpen(false);
+        showToast("Your Google Drive session has expired (Google sessions last 1 hour). Please connect again to refresh your session!", "error");
+      } else {
+        showToast(`Upload failed: ${err.message || 'Please try again.'}`, "error");
+      }
     } finally {
       setIsUploadingToDrive(false);
     }
