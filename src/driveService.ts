@@ -16,6 +16,12 @@ const provider = new GoogleAuthProvider();
 // Add Google Drive file-level access scope
 provider.addScope('https://www.googleapis.com/auth/drive.file');
 
+// Force Google to always show the account selection screen 
+// instead of automatically logging into the previously used account
+provider.setCustomParameters({
+  prompt: 'select_account'
+});
+
 // In-memory token storage
 let cachedAccessToken: string | null = null;
 let isSigningIn = false;
