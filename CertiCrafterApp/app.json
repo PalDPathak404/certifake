@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "CertiCrafter",
+    "slug": "certicrafter",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "certicrafter",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0E0E0D"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.certicrafter.mobile",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "CertiCrafter needs access to your photo library to import certificate templates, signature images, and save exported certificates.",
+        "NSPhotoLibraryAddUsageDescription": "CertiCrafter saves generated certificate images to your photo library.",
+        "NSCameraUsageDescription": "CertiCrafter uses the camera to capture physical certificate templates or handwritten signatures."
+      }
+    },
+    "android": {
+      "package": "com.certicrafter.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#0E0E0D"
+      },
+      "permissions": [
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "CAMERA"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow CertiCrafter to select certificate templates and signature images.",
+          "cameraPermission": "Allow CertiCrafter to photograph templates or signatures."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow CertiCrafter to save certificates to your gallery.",
+          "savePhotosPermission": "Allow CertiCrafter to save generated certificates to your gallery."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
