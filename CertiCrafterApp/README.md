@@ -38,4 +38,4 @@ CertiCrafterApp/
 3. Scan the QR code shown in your terminal:
    - **Android**: Scan directly inside the **Expo Go** app.
    - **iOS**: Scan with your default **Camera** app and tap the Expo Go banner.
-4. *(Optional — Google Drive Upload)*: Open the **Account** tab → **API & Google OAuth Configuration**, paste your Google Cloud OAuth Client ID from your `certicrafter` project, save, and tap **Connect Google Account**.
+4. **Google Drive Upload**: Open the **Account** tab (or tap **Upload Batch to Google Drive** inside any batch) and tap **Connect Google Account** — choose your Google account and you're ready to upload directly into named Drive folders.

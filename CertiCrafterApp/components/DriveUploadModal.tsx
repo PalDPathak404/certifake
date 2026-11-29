@@ -19,13 +19,15 @@ interface DriveUploadModalProps {
   defaultFolderName: string;
   recipientCount: number;
   connectedEmail: string | null;
+  connectingAuth?: boolean;
   uploading: boolean;
   progressCurrent: number;
   progressTotal: number;
   statusText: string;
   onStartUpload: (folderName: string) => void;
+  onConnectAccount: () => void;
+  onSwitchAccount: () => void;
   onClose: () => void;
-  onGoToAccount: () => void;
 }
 
 export function DriveUploadModal({
@@ -34,13 +36,15 @@ export function DriveUploadModal({
   defaultFolderName,
   recipientCount,
   connectedEmail,
+  connectingAuth = false,
   uploading,
   progressCurrent,
   progressTotal,
   statusText,
   onStartUpload,
+  onConnectAccount,
+  onSwitchAccount,
   onClose,
-  onGoToAccount,
 }: DriveUploadModalProps) {
   const [folderName, setFolderName] = useState(defaultFolderName);
 
@@ -103,28 +107,34 @@ export function DriveUploadModal({
           {!connectedEmail ? (
             <View style={styles.connectBox}>
               <Text style={[styles.connectText, { color: palette.textSecondary }]}>
-                Connect your Google account first to create folders and upload
-                rendered PNG certificates directly to Google Drive.
+                Connect your Google account to create folders and upload all{' '}
+                {recipientCount} rendered PNG{' '}
+                {recipientCount === 1 ? 'certificate' : 'certificates'} directly
+                to Google Drive.
               </Text>
               <Pressable
-                onPress={() => {
-                  onClose();
-                  onGoToAccount();
-                }}
+                onPress={onConnectAccount}
+                disabled={connectingAuth}
                 style={[
                   styles.primaryBtn,
                   { backgroundColor: palette.primaryBg },
                 ]}
               >
-                <Ionicons
-                  name="logo-google"
-                  size={18}
-                  color={palette.primaryText}
-                />
+                {connectingAuth ? (
+                  <ActivityIndicator size="small" color={palette.primaryText} />
+                ) : (
+                  <Ionicons
+                    name="logo-google"
+                    size={18}
+                    color={palette.primaryText}
+                  />
+                )}
                 <Text
                   style={[styles.primaryText, { color: palette.primaryText }]}
                 >
-                  Connect in Account
+                  {connectingAuth
+                    ? 'Connecting...'
+                    : 'Connect Google Account'}
                 </Text>
               </Pressable>
             </View>
@@ -156,9 +166,28 @@ export function DriveUploadModal({
             </View>
           ) : (
             <View style={styles.formSection}>
-              <Text style={[styles.accountMeta, { color: palette.textMuted }]}>
-                Destination account · {connectedEmail}
-              </Text>
+              <View style={styles.accountRow}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.accountMeta, { color: palette.textMuted }]}
+                >
+                  Account · {connectedEmail}
+                </Text>
+                <Pressable
+                  onPress={onSwitchAccount}
+                  disabled={connectingAuth}
+                  hitSlop={10}
+                >
+                  <Text
+                    style={[
+                      styles.switchLink,
+                      { color: palette.accentText },
+                    ]}
+                  >
+                    {connectingAuth ? 'Switching...' : 'Change'}
+                  </Text>
+                </Pressable>
+              </View>
 
               <Text style={[styles.inputLabel, { color: palette.textSecondary }]}>
                 Google Drive Folder Name
@@ -263,8 +292,19 @@ const styles = StyleSheet.create({
   formSection: {
     gap: 10,
   },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
   accountMeta: {
+    flex: 1,
     fontFamily: UI_FONTS.medium,
+    fontSize: 12,
+  },
+  switchLink: {
+    fontFamily: UI_FONTS.bold,
     fontSize: 12,
   },
   inputLabel: {

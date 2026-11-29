@@ -28,6 +28,7 @@ import {
   sharePngBase64,
 } from '@/services/exportService';
 import {
+  authenticateGoogleDrive,
   DriveAuthExpiredError,
   getOrCreateDriveFolder,
   uploadBase64PngToDrive,
@@ -64,8 +65,10 @@ export default function WorkspaceScreen() {
     loadProjectIntoDraft,
     deleteProject,
     resetDraft,
+    settings,
     driveToken,
     driveUser,
+    setDriveSession,
     clearDriveSession,
     showToast,
   } = useApp();
@@ -82,6 +85,7 @@ export default function WorkspaceScreen() {
 
   // Google Drive modal state
   const [driveModalVisible, setDriveModalVisible] = useState(false);
+  const [driveConnecting, setDriveConnecting] = useState(false);
   const [driveUploading, setDriveUploading] = useState(false);
   const [driveProgress, setDriveProgress] = useState({
     current: 0,
@@ -641,13 +645,61 @@ export default function WorkspaceScreen() {
           defaultFolderName={activeProject.name}
           recipientCount={total}
           connectedEmail={driveUser?.email ?? null}
+          connectingAuth={driveConnecting}
           uploading={driveUploading}
           progressCurrent={driveProgress.current}
           progressTotal={driveProgress.total}
           statusText={driveProgress.status}
           onStartUpload={handleDriveBatchUpload}
+          onConnectAccount={async () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            setDriveConnecting(true);
+            try {
+              const session = await authenticateGoogleDrive(
+                'connect',
+                settings.apiBaseUrl
+              );
+              if (session) {
+                await setDriveSession(session.token, session.user);
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success
+                ).catch(() => {});
+                showToast(`Connected to ${session.user.email}`, 'success');
+              }
+            } catch (err: any) {
+              showToast(
+                err?.message || 'Could not connect Google Drive.',
+                'error'
+              );
+            } finally {
+              setDriveConnecting(false);
+            }
+          }}
+          onSwitchAccount={async () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            setDriveConnecting(true);
+            try {
+              const session = await authenticateGoogleDrive(
+                'switch',
+                settings.apiBaseUrl
+              );
+              if (session) {
+                await setDriveSession(session.token, session.user);
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success
+                ).catch(() => {});
+                showToast(`Switched to ${session.user.email}`, 'success');
+              }
+            } catch (err: any) {
+              showToast(
+                err?.message || 'Could not switch Google account.',
+                'error'
+              );
+            } finally {
+              setDriveConnecting(false);
+            }
+          }}
           onClose={() => setDriveModalVisible(false)}
-          onGoToAccount={() => router.push('/(tabs)/profile')}
         />
 
         <ConfirmModal

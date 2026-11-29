@@ -1,4 +1,9 @@
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { DriveUser } from '@/types/certificate';
+import { DEFAULT_API_BASE_URL } from '@/constants/theme';
+
+WebBrowser.maybeCompleteAuthSession();
 
 export class DriveAuthExpiredError extends Error {
   constructor(message = 'Your Google Drive session expired. Please reconnect.') {
@@ -15,6 +20,72 @@ function checkAuthFailure(status: number, bodyText: string): void {
   ) {
     throw new DriveAuthExpiredError();
   }
+}
+
+function parseCallbackParams(url: string): Record<string, string> {
+  const result: Record<string, string> = {};
+  const hashIndex = url.indexOf('#');
+  const queryIndex = url.indexOf('?');
+
+  const rawFragment = hashIndex >= 0 ? url.slice(hashIndex + 1) : '';
+  const rawQuery =
+    queryIndex >= 0
+      ? url.slice(queryIndex + 1, hashIndex >= 0 ? hashIndex : undefined)
+      : '';
+
+  for (const segment of [rawQuery, rawFragment]) {
+    if (!segment) continue;
+    for (const pair of segment.split('&')) {
+      const [k, v] = pair.split('=');
+      if (k && v !== undefined) {
+        result[decodeURIComponent(k)] = decodeURIComponent(
+          v.replace(/\+/g, ' ')
+        );
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * Connects or switches a Google Drive account seamlessly through the
+ * CertiCrafter OAuth bridge on the deployed web app with prompt=select_account.
+ */
+export async function authenticateGoogleDrive(
+  action: 'connect' | 'switch' = 'connect',
+  apiBaseUrl: string = DEFAULT_API_BASE_URL
+): Promise<{ token: string; user: DriveUser } | null> {
+  const returnUrl = Linking.createURL('auth');
+  const baseUrl = (apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/+$/, '');
+  const authUrl = `${baseUrl}/?mobile_auth=1&action=${action}&redirect_uri=${encodeURIComponent(
+    returnUrl
+  )}`;
+
+  const result = await WebBrowser.openAuthSessionAsync(authUrl, returnUrl);
+
+  if (result.type !== 'success' || !result.url) {
+    return null;
+  }
+
+  const params = parseCallbackParams(result.url);
+  const token = params.access_token;
+
+  if (!token) {
+    throw new Error('Google sign-in did not return an access token.');
+  }
+
+  let user: DriveUser;
+  if (params.email) {
+    user = {
+      name: params.name || params.email,
+      email: params.email,
+      picture: params.picture || undefined,
+    };
+  } else {
+    user = await fetchGoogleUserProfile(token);
+  }
+
+  return { token, user };
 }
 
 export async function fetchGoogleUserProfile(

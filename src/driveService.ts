@@ -2,6 +2,8 @@ import { initializeApp } from 'firebase/app';
 import { 
   getAuth, 
   signInWithPopup, 
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider, 
   onAuthStateChanged, 
   User 
@@ -68,6 +70,30 @@ export const googleSignIn = async (): Promise<{ user: User; accessToken: string 
   } finally {
     isSigningIn = false;
   }
+};
+
+/**
+ * Fallback redirect sign-in for mobile browsers that block popups
+ */
+export const googleSignInRedirect = async (): Promise<void> => {
+  await signInWithRedirect(auth, provider);
+};
+
+/**
+ * Resolve redirect sign-in result if returning from Google OAuth redirect
+ */
+export const checkGoogleRedirectResult = async (): Promise<{
+  user: User;
+  accessToken: string;
+} | null> => {
+  const result = await getRedirectResult(auth);
+  if (!result) return null;
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (!credential?.accessToken) {
+    throw new Error('Failed to retrieve access token from Google OAuth redirect.');
+  }
+  cachedAccessToken = credential.accessToken;
+  return { user: result.user, accessToken: cachedAccessToken };
 };
 
 /**
