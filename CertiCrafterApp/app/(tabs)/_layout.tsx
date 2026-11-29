@@ -43,7 +43,7 @@ export default function TabLayout() {
             <Ionicons
               name={focused ? 'home' : 'home-outline'}
               size={22}
-              color={color}
+              color={typeof color === 'string' ? color : palette.accent}
             />
           ),
         }}
@@ -56,7 +56,7 @@ export default function TabLayout() {
             <Ionicons
               name={focused ? 'sparkles' : 'sparkles-outline'}
               size={22}
-              color={color}
+              color={typeof color === 'string' ? color : palette.accent}
             />
           ),
         }}
@@ -69,7 +69,7 @@ export default function TabLayout() {
             <Ionicons
               name={focused ? 'folder-open' : 'folder-open-outline'}
               size={22}
-              color={color}
+              color={typeof color === 'string' ? color : palette.accent}
             />
           ),
         }}
@@ -82,7 +82,7 @@ export default function TabLayout() {
             <Ionicons
               name={focused ? 'person-circle' : 'person-circle-outline'}
               size={24}
-              color={color}
+              color={typeof color === 'string' ? color : palette.accent}
             />
           ),
         }}

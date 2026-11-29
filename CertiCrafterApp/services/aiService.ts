@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { DetectionResult, FontOptionId } from '@/types/certificate';
 import { BUILTIN_TEMPLATES } from '@/constants/theme';
 
@@ -47,12 +47,11 @@ export async function detectNamePlaceholder(params: {
     imageBase64 = imageBase64.split(',')[1];
   }
 
-  // Read from file URI if base64 wasn't directly provided
+  // Read from file URI using Expo SDK 58 File API if base64 wasn't directly provided
   if (!imageBase64 && templateUri.startsWith('file://')) {
     try {
-      imageBase64 = await FileSystem.readAsStringAsync(templateUri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
+      const file = new File(templateUri);
+      imageBase64 = await file.base64();
     } catch {
       imageBase64 = null;
     }

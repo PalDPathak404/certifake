@@ -7,12 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "certicrafter",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0E0E0D"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.certicrafter.mobile",
@@ -28,6 +22,7 @@
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#0E0E0D"
       },
+      "predictiveBackGestureEnabled": false,
       "permissions": [
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE",
@@ -41,6 +36,14 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0E0E0D",
+          "image": "./assets/images/icon.png",
+          "imageWidth": 120
+        }
+      ],
       [
         "expo-image-picker",
         {

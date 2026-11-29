@@ -1,6 +1,6 @@
 # CertiCrafter Mobile (Expo + React Native)
 
-Standalone native mobile application for **CertiCrafter**, built with Expo SDK 52 and Expo Router.
+Standalone native mobile application for **CertiCrafter**, built with Expo SDK 58 and Expo Router.
 
 ## Project Structure
 

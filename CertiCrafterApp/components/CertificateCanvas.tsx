@@ -341,7 +341,7 @@ export const CertificateCanvas = forwardRef<
   },
   ref
 ) {
-  const shotRef = useRef<ViewShot | null>(null);
+  const shotRef = useRef<React.ComponentRef<typeof ViewShot> | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useImperativeHandle(ref, () => ({

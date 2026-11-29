@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 import * as Print from 'expo-print';
@@ -21,11 +21,12 @@ export async function writeBase64PngToCache(
 ): Promise<string> {
   const clean = base64Png.includes(',') ? base64Png.split(',')[1] : base64Png;
   const safeName = `${sanitizeFilename(filename)}.png`;
-  const targetUri = `${FileSystem.cacheDirectory}${safeName}`;
-  await FileSystem.writeAsStringAsync(targetUri, clean, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-  return targetUri;
+  const targetFile = new File(Paths.cache, safeName);
+  if (targetFile.exists) {
+    targetFile.delete();
+  }
+  await targetFile.write(clean, { encoding: 'base64' });
+  return targetFile.uri;
 }
 
 export async function sharePngBase64(
@@ -133,19 +134,24 @@ export async function exportCertificatePdf(
     height: isLandscape ? 595 : 842,
   });
 
-  const targetUri = `${FileSystem.cacheDirectory}${sanitizeFilename(
-    recipientName
-  )}_certificate.pdf`;
+  const targetFile = new File(
+    Paths.cache,
+    `${sanitizeFilename(recipientName)}_certificate.pdf`
+  );
 
+  let shareUri = uri;
   try {
-    await FileSystem.copyAsync({ from: uri, to: targetUri });
+    if (targetFile.exists) {
+      targetFile.delete();
+    }
+    const sourceFile = new File(uri);
+    await sourceFile.copy(targetFile);
+    if (targetFile.exists) {
+      shareUri = targetFile.uri;
+    }
   } catch {
-    // Fallback to original temp URI if copy fails
+    shareUri = uri;
   }
-
-  const shareUri = (await FileSystem.getInfoAsync(targetUri)).exists
-    ? targetUri
-    : uri;
 
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(shareUri, {
@@ -180,13 +186,14 @@ export async function createAndShareBatchZip(
     return;
   }
 
-  const zipUri = `${FileSystem.cacheDirectory}${zipFileName}`;
-  await FileSystem.writeAsStringAsync(zipUri, zipBase64, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
+  const zipFile = new File(Paths.cache, zipFileName);
+  if (zipFile.exists) {
+    zipFile.delete();
+  }
+  await zipFile.write(zipBase64, { encoding: 'base64' });
 
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(zipUri, {
+    await Sharing.shareAsync(zipFile.uri, {
       mimeType: 'application/zip',
       dialogTitle: `Share ${batchName} ZIP Archive`,
       UTI: 'public.zip-archive',
