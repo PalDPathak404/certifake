@@ -30,6 +30,7 @@ import {
 import {
   authenticateGoogleDrive,
   DriveAuthExpiredError,
+  getFreshDriveAccessToken,
   getOrCreateDriveFolder,
   uploadBase64PngToDrive,
 } from '@/services/driveService';
@@ -228,7 +229,12 @@ export default function WorkspaceScreen() {
     });
 
     try {
-      const folderId = await getOrCreateDriveFolder(folderName, driveToken);
+      const activeToken = await getFreshDriveAccessToken(driveToken);
+      if (activeToken !== driveToken && driveUser) {
+        await setDriveSession(activeToken, driveUser);
+      }
+
+      const folderId = await getOrCreateDriveFolder(folderName, activeToken);
 
       for (let i = 0; i < total; i++) {
         const name = activeProject.recipients[i];
@@ -244,7 +250,7 @@ export default function WorkspaceScreen() {
           filename: `${sanitizeFilename(name)}_certificate.png`,
           base64Png,
           folderId,
-          token: driveToken,
+          token: activeToken,
         });
       }
 

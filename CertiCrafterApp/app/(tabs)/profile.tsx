@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -7,20 +7,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '@/context/AppContext';
-import { DEFAULT_API_BASE_URL, UI_FONTS } from '@/constants/theme';
-import { fetchGoogleUserProfile } from '@/services/driveService';
-
-WebBrowser.maybeCompleteAuthSession();
+import { UI_FONTS } from '@/constants/theme';
+import { authenticateGoogleDrive } from '@/services/driveService';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -30,118 +25,41 @@ export default function ProfileScreen() {
     palette,
     projects,
     settings,
-    updateSettings,
     driveUser,
     setDriveSession,
     clearDriveSession,
     showToast,
   } = useApp();
 
-  const [apiUrlInput, setApiUrlInput] = useState(settings.apiBaseUrl);
-  const [webClientIdInput, setWebClientIdInput] = useState(
-    settings.googleWebClientId
-  );
-  const [androidClientIdInput, setAndroidClientIdInput] = useState(
-    settings.googleAndroidClientId
-  );
-  const [iosClientIdInput, setIosClientIdInput] = useState(
-    settings.googleIosClientId
-  );
-  const [showConfig, setShowConfig] = useState(false);
   const [connecting, setConnecting] = useState(false);
 
-  useEffect(() => {
-    setApiUrlInput(settings.apiBaseUrl);
-    setWebClientIdInput(settings.googleWebClientId);
-    setAndroidClientIdInput(settings.googleAndroidClientId);
-    setIosClientIdInput(settings.googleIosClientId);
-  }, [settings]);
-
-  const hasClientId = Boolean(
-    settings.googleWebClientId ||
-      settings.googleAndroidClientId ||
-      settings.googleIosClientId
-  );
-
-  // Google OAuth request via expo-auth-session with select_account prompt
-  // so users can always switch Google accounts after disconnecting.
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    webClientId: settings.googleWebClientId || 'UNCONFIGURED_WEB_CLIENT_ID',
-    androidClientId:
-      settings.googleAndroidClientId ||
-      settings.googleWebClientId ||
-      'UNCONFIGURED_ANDROID_CLIENT_ID',
-    iosClientId:
-      settings.googleIosClientId ||
-      settings.googleWebClientId ||
-      'UNCONFIGURED_IOS_CLIENT_ID',
-    scopes: [
-      'openid',
-      'profile',
-      'email',
-      'https://www.googleapis.com/auth/drive.file',
-    ],
-    extraParams: {
-      prompt: 'select_account',
-    },
-  });
-
-  useEffect(() => {
-    if (!response) return;
-
-    if (response.type === 'success') {
-      const token = response.authentication?.accessToken;
-      if (!token) {
-        setConnecting(false);
-        showToast('Google did not return an access token.', 'error');
-        return;
-      }
-
-      (async () => {
-        try {
-          const user = await fetchGoogleUserProfile(token);
-          await setDriveSession(token, user);
-          Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Success
-          ).catch(() => {});
-          showToast(`Connected to ${user.email}`, 'success');
-        } catch (err: any) {
-          showToast(
-            err?.message || 'Failed to read Google account details.',
-            'error'
-          );
-        } finally {
-          setConnecting(false);
-        }
-      })();
-    } else if (response.type === 'error') {
-      setConnecting(false);
-      showToast(
-        response.error?.message || 'Google sign-in failed.',
-        'error'
-      );
-    } else {
-      setConnecting(false);
-    }
-  }, [response, setDriveSession, showToast]);
-
-  const handleConnectDrive = async () => {
-    if (!hasClientId) {
-      setShowConfig(true);
-      showToast(
-        'Paste your Google OAuth Client ID from the certicrafter project below first.',
-        'info'
-      );
-      return;
-    }
-
+  const handleDriveAuth = async (action: 'connect' | 'switch') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setConnecting(true);
     try {
-      await promptAsync();
-    } catch {
+      const session = await authenticateGoogleDrive(
+        action,
+        settings.apiBaseUrl
+      );
+      if (session) {
+        await setDriveSession(session.token, session.user);
+        Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success
+        ).catch(() => {});
+        showToast(
+          action === 'switch'
+            ? `Switched to ${session.user.email}`
+            : `Connected to ${session.user.email}`,
+          'success'
+        );
+      }
+    } catch (err: any) {
+      showToast(
+        err?.message || 'Could not connect Google Drive. Please try again.',
+        'error'
+      );
+    } finally {
       setConnecting(false);
-      showToast('Could not open Google sign-in browser.', 'error');
     }
   };
 
@@ -149,19 +67,6 @@ export default function ProfileScreen() {
     Haptics.selectionAsync().catch(() => {});
     await clearDriveSession();
     showToast('Disconnected from Google Drive.', 'info');
-  };
-
-  const handleSaveConfig = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-      () => {}
-    );
-    await updateSettings({
-      apiBaseUrl: apiUrlInput.trim() || DEFAULT_API_BASE_URL,
-      googleWebClientId: webClientIdInput.trim(),
-      googleAndroidClientId: androidClientIdInput.trim(),
-      googleIosClientId: iosClientIdInput.trim(),
-    });
-    showToast('Cloud & API settings saved.', 'success');
   };
 
   const totalCertificates = projects.reduce(
@@ -245,15 +150,15 @@ export default function ProfileScreen() {
                   <Text
                     style={[styles.scopeMeta, { color: palette.success }]}
                   >
-                    Drive file-level access active
+                    Connected · Ready for direct folder uploads
                   </Text>
                 </View>
               </View>
 
               <View style={styles.rowGap}>
                 <Pressable
-                  onPress={handleConnectDrive}
-                  disabled={connecting || !request}
+                  onPress={() => handleDriveAuth('switch')}
+                  disabled={connecting}
                   style={[
                     styles.secondaryBtn,
                     {
@@ -262,20 +167,25 @@ export default function ProfileScreen() {
                     },
                   ]}
                 >
-                  <Ionicons
-                    name="swap-horizontal-outline"
-                    size={17}
-                    color={palette.text}
-                  />
+                  {connecting ? (
+                    <ActivityIndicator size="small" color={palette.text} />
+                  ) : (
+                    <Ionicons
+                      name="swap-horizontal-outline"
+                      size={17}
+                      color={palette.text}
+                    />
+                  )}
                   <Text
                     style={[styles.secondaryBtnText, { color: palette.text }]}
                   >
-                    Switch Account
+                    {connecting ? 'Opening...' : 'Change Account'}
                   </Text>
                 </Pressable>
 
                 <Pressable
                   onPress={handleDisconnectDrive}
+                  disabled={connecting}
                   style={[
                     styles.disconnectBtn,
                     {
@@ -291,6 +201,39 @@ export default function ProfileScreen() {
                   </Text>
                 </Pressable>
               </View>
+
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  router.push('/(tabs)/workspace');
+                }}
+                style={[
+                  styles.uploadShortcutBtn,
+                  {
+                    backgroundColor: palette.accentSoft,
+                    borderColor: palette.accent,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="cloud-upload-outline"
+                  size={18}
+                  color={palette.accentText}
+                />
+                <Text
+                  style={[
+                    styles.uploadShortcutText,
+                    { color: palette.accentText },
+                  ]}
+                >
+                  Upload a Batch to Google Drive
+                </Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={16}
+                  color={palette.accentText}
+                />
+              </Pressable>
             </View>
           ) : (
             <View style={styles.disconnectedWrap}>
@@ -309,7 +252,7 @@ export default function ProfileScreen() {
               </Text>
 
               <Pressable
-                onPress={handleConnectDrive}
+                onPress={() => handleDriveAuth('connect')}
                 disabled={connecting}
                 style={[
                   styles.primaryBtn,
@@ -331,130 +274,65 @@ export default function ProfileScreen() {
                     { color: palette.primaryText },
                   ]}
                 >
-                  {connecting ? 'Opening Google...' : 'Connect Google Account'}
+                  {connecting ? 'Connecting...' : 'Connect Google Account'}
                 </Text>
               </Pressable>
             </View>
           )}
 
-          {/* Expandable OAuth & API Configuration */}
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              setShowConfig((v) => !v);
-            }}
+          {/* Clean Drive Guarantees (matching website clarity, zero technical inputs) */}
+          <View
             style={[
-              styles.configToggle,
+              styles.benefitsList,
               { borderTopColor: palette.border },
             ]}
           >
-            <Text style={[styles.configToggleText, { color: palette.text }]}>
-              API & Google OAuth Configuration
-            </Text>
-            <Ionicons
-              name={showConfig ? 'chevron-up' : 'chevron-down'}
-              size={18}
-              color={palette.textMuted}
-            />
-          </Pressable>
-
-          {showConfig ? (
-            <View style={styles.configBody}>
-              <Text style={[styles.inputLabel, { color: palette.textSecondary }]}>
-                CertiCrafter AI Backend URL
-              </Text>
-              <TextInput
-                value={apiUrlInput}
-                onChangeText={setApiUrlInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="https://certifake.vercel.app"
-                placeholderTextColor={palette.textMuted}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                    color: palette.text,
-                  },
-                ]}
-              />
-
-              <Text style={[styles.inputLabel, { color: palette.textSecondary }]}>
-                Google OAuth Web Client ID (Expo Go)
-              </Text>
-              <TextInput
-                value={webClientIdInput}
-                onChangeText={setWebClientIdInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="xxxx.apps.googleusercontent.com"
-                placeholderTextColor={palette.textMuted}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                    color: palette.text,
-                  },
-                ]}
-              />
-
-              <Text style={[styles.inputLabel, { color: palette.textSecondary }]}>
-                Android Client ID (Optional native build)
-              </Text>
-              <TextInput
-                value={androidClientIdInput}
-                onChangeText={setAndroidClientIdInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="Optional Android OAuth Client ID"
-                placeholderTextColor={palette.textMuted}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                    color: palette.text,
-                  },
-                ]}
-              />
-
-              <Text style={[styles.inputLabel, { color: palette.textSecondary }]}>
-                iOS Client ID (Optional native build)
-              </Text>
-              <TextInput
-                value={iosClientIdInput}
-                onChangeText={setIosClientIdInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="Optional iOS OAuth Client ID"
-                placeholderTextColor={palette.textMuted}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                    color: palette.text,
-                  },
-                ]}
-              />
-
-              <Pressable
-                onPress={handleSaveConfig}
-                style={[
-                  styles.saveConfigBtn,
-                  { backgroundColor: palette.accentSoft, borderColor: palette.accent },
-                ]}
-              >
-                <Text
-                  style={[styles.saveConfigText, { color: palette.accentText }]}
+            {[
+              {
+                icon: 'shield-checkmark-outline' as const,
+                title: 'Scoped File-Level Privacy',
+                desc: 'CertiCrafter only accesses folders and certificates it creates.',
+              },
+              {
+                icon: 'folder-open-outline' as const,
+                title: 'Smart Folder Organization',
+                desc: 'Name any event or team folder and we create or reuse it automatically.',
+              },
+              {
+                icon: 'images-outline' as const,
+                title: 'Direct High-Res PNG Uploads',
+                desc: 'Renders and uploads every recipient in a batch without manual zipping.',
+              },
+            ].map((item) => (
+              <View key={item.title} style={styles.benefitRow}>
+                <View
+                  style={[
+                    styles.benefitIcon,
+                    { backgroundColor: palette.surfaceElevated },
+                  ]}
                 >
-                  Save Configuration
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
+                  <Ionicons
+                    name={item.icon}
+                    size={17}
+                    color={palette.accentText}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.benefitTitle, { color: palette.text }]}>
+                    {item.title}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.benefitDesc,
+                      { color: palette.textMuted },
+                    ]}
+                  >
+                    {item.desc}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
         </View>
 
         {/* Appearance Card */}
@@ -678,7 +556,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   connectedWrap: {
-    gap: 14,
+    gap: 12,
   },
   disconnectedWrap: {
     gap: 10,
@@ -756,46 +634,47 @@ const styles = StyleSheet.create({
     fontFamily: UI_FONTS.bold,
     fontSize: 13,
   },
-  configToggle: {
-    borderTopWidth: 1,
-    paddingTop: 12,
-    marginTop: 2,
+  uploadShortcutBtn: {
+    minHeight: 48,
+    borderRadius: 13,
+    borderWidth: 1,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 38,
-  },
-  configToggleText: {
-    fontFamily: UI_FONTS.semibold,
-    fontSize: 13,
-  },
-  configBody: {
+    justifyContent: 'center',
     gap: 8,
   },
-  inputLabel: {
-    fontFamily: UI_FONTS.semibold,
-    fontSize: 12,
-    marginTop: 4,
-  },
-  input: {
-    minHeight: 46,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    fontFamily: UI_FONTS.medium,
+  uploadShortcutText: {
+    fontFamily: UI_FONTS.bold,
     fontSize: 13,
   },
-  saveConfigBtn: {
-    minHeight: 46,
-    borderRadius: 12,
-    borderWidth: 1,
+  benefitsList: {
+    borderTopWidth: 1,
+    paddingTop: 14,
+    marginTop: 2,
+    gap: 12,
+  },
+  benefitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 11,
+  },
+  benefitIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 6,
   },
-  saveConfigText: {
-    fontFamily: UI_FONTS.bold,
-    fontSize: 14,
+  benefitTitle: {
+    fontFamily: UI_FONTS.semibold,
+    fontSize: 13,
+    marginBottom: 1,
+  },
+  benefitDesc: {
+    fontFamily: UI_FONTS.regular,
+    fontSize: 12,
+    lineHeight: 17,
   },
   themeChoice: {
     flex: 1,

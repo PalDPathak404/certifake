@@ -67,7 +67,7 @@ export async function savePngToGallery(
     return;
   }
 
-  const permission = await MediaLibrary.requestPermissionsAsync();
+  const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
   if (!permission.granted) {
     throw new Error('Photo library permission is required to save images.');
   }
@@ -76,7 +76,7 @@ export async function savePngToGallery(
     base64Png,
     `${recipientName}_certificate_${Date.now()}`
   );
-  await MediaLibrary.saveToLibraryAsync(fileUri);
+  await MediaLibrary.Asset.create(fileUri);
 }
 
 export async function exportCertificatePdf(

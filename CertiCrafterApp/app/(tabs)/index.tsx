@@ -25,6 +25,7 @@ export default function HomeScreen() {
     palette,
     toggleTheme,
     projects,
+    driveUser,
     setActiveProjectId,
     updateDraft,
     resetDraft,
@@ -322,38 +323,68 @@ export default function HomeScreen() {
                 icon: 'scan-outline' as const,
                 title: 'AI Alignment',
                 desc: 'Detects name zones & font styling automatically.',
+                onPress: () =>
+                  router.push({
+                    pathname: '/(tabs)/studio',
+                    params: { tab: 'template', _t: String(Date.now()) },
+                  }),
               },
               {
                 icon: 'pencil-outline' as const,
                 title: 'Touch Sign Pad',
                 desc: 'Sign with charcoal, navy, gold, or white ink.',
+                onPress: () =>
+                  router.push({
+                    pathname: '/(tabs)/studio',
+                    params: { tab: 'sign', _t: String(Date.now()) },
+                  }),
               },
               {
                 icon: 'archive-outline' as const,
                 title: 'PNG, PDF & ZIP',
                 desc: 'Save to Photos or share full recipient archives.',
+                onPress: () => router.push('/(tabs)/workspace'),
               },
               {
                 icon: 'cloud-upload-outline' as const,
                 title: 'Drive Folders',
                 desc: 'Upload an entire batch directly to Google Drive.',
+                onPress: () =>
+                  router.push(
+                    driveUser ? '/(tabs)/workspace' : '/(tabs)/profile'
+                  ),
               },
             ].map((item) => (
-              <View
+              <Pressable
                 key={item.title}
-                style={[
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  item.onPress();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={item.title}
+                style={({ pressed }) => [
                   styles.featureCard,
                   {
                     backgroundColor: palette.surface,
                     borderColor: palette.border,
+                    opacity: pressed ? 0.78 : 1,
+                    transform: [{ scale: pressed ? 0.985 : 1 }],
                   },
                 ]}
               >
-                <Ionicons
-                  name={item.icon}
-                  size={20}
-                  color={palette.accentText}
-                />
+                <View style={styles.featureTop}>
+                  <Ionicons
+                    name={item.icon}
+                    size={20}
+                    color={palette.accentText}
+                  />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={15}
+                    color={palette.textMuted}
+                  />
+                </View>
                 <Text style={[styles.featureTitle, { color: palette.text }]}>
                   {item.title}
                 </Text>
@@ -362,7 +393,7 @@ export default function HomeScreen() {
                 >
                   {item.desc}
                 </Text>
-              </View>
+              </Pressable>
             ))}
           </View>
         </View>
@@ -531,6 +562,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 14,
     gap: 6,
+  },
+  featureTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   featureTitle: {
     fontFamily: UI_FONTS.bold,

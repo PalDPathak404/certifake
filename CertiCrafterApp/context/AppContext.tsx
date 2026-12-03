@@ -33,6 +33,7 @@ import {
   persistSettings,
   persistTheme,
 } from '@/services/storage';
+import { disconnectGoogleDrive } from '@/services/driveService';
 
 const DEFAULT_TYPOGRAPHY: NameTypography = {
   fontId: 'playfair',
@@ -307,6 +308,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clearDriveSession = useCallback(async () => {
+    await disconnectGoogleDrive().catch(() => {});
     setDriveToken(null);
     setDriveUser(null);
     await persistDriveSession(null);

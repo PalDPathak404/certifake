@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "972981243518",
+    "project_id": "certicrafter",
+    "storage_bucket": "certicrafter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:972981243518:android:ec7fd099759da3414f922f",
+        "android_client_info": {
+          "package_name": "com.certicrafter.mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "972981243518-8ab3b2bk9jfl4j1p3gjebm3qslrp5182.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.certicrafter.mobile",
+            "certificate_hash": "6476d455d00ffe4634cc8049fbae0ffcc0d136be"
+          }
+        },
+        {
+          "client_id": "972981243518-rfhgnshflv7m8fir9dfcjkdijm5e9e4q.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgD7aLr0WhrDSHn4bXBAwBh_g9kVGW-Js"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "972981243518-rfhgnshflv7m8fir9dfcjkdijm5e9e4q.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

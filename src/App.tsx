@@ -2015,12 +2015,23 @@ export default function App() {
                       </div>
                     </div>
                     
-                    <button 
-                      onClick={handleDriveLogout}
-                      className="w-full py-3 border border-rose-500/20 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <LogOut className="w-4 h-4" /> Disconnect Drive
-                    </button>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button 
+                        onClick={handleDriveLogin}
+                        disabled={isDriveLoading}
+                        className="w-full py-3 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-4 h-4 ${isDriveLoading ? 'animate-spin' : ''}`} /> {isDriveLoading ? 'Switching...' : 'Change Account'}
+                      </button>
+
+                      <button 
+                        onClick={handleDriveLogout}
+                        disabled={isDriveLoading}
+                        className="w-full py-3 border border-rose-500/20 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                      >
+                        <LogOut className="w-4 h-4" /> Disconnect
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-4 pt-4">

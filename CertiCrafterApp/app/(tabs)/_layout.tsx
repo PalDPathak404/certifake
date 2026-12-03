@@ -1,6 +1,6 @@
 import React from 'react';
-import { Platform } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '@/context/AppContext';
@@ -8,6 +8,8 @@ import { UI_FONTS } from '@/constants/theme';
 
 export default function TabLayout() {
   const { palette } = useApp();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 8);
 
   return (
     <Tabs
@@ -19,9 +21,9 @@ export default function TabLayout() {
           backgroundColor: palette.tabBarBg,
           borderTopColor: palette.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 66,
+          height: 54 + bottomInset,
           paddingTop: 8,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+          paddingBottom: bottomInset,
         },
         tabBarLabelStyle: {
           fontFamily: UI_FONTS.semibold,

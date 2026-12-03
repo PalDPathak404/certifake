@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
@@ -35,6 +35,7 @@ type ToolTab = 'template' | 'names' | 'type' | 'sign';
 
 export default function StudioScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string; _t?: string }>();
   const {
     palette,
     draft,
@@ -46,6 +47,17 @@ export default function StudioScreen() {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<ToolTab>('template');
+
+  useEffect(() => {
+    if (
+      params.tab === 'template' ||
+      params.tab === 'names' ||
+      params.tab === 'type' ||
+      params.tab === 'sign'
+    ) {
+      setActiveTab(params.tab);
+    }
+  }, [params.tab, params._t]);
   const [selectedTarget, setSelectedTarget] = useState<'name' | string>('name');
   const [isDraggingCanvas, setIsDraggingCanvas] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
